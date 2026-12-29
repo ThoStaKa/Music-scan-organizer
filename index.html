@@ -58,7 +58,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}.file{display:
 <dialog id="dlg"><p>Dra en ramme rundt siden.</p><canvas id="cv"></canvas><p><button id="one" class="go">Bruk på denne</button> <button id="all">Bruk på alle</button> <button id="auto">Automatisk</button> <button id="close">Lukk</button></p></dialog>
 <div id="out" hidden><label>Filnavn <input id="name" value="partitur"></label>
 <button class="go" id="save">Lagre PDF</button></div>
-<p><small>v 29.12-4</small></p></main>
+<p><small>v 29.12-5</small></p></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
@@ -321,7 +321,9 @@ function frame(){
 }
 function win(p,f){
   const mid=(b,l)=>b?(b[0]+b[1])/2:l/2;
-  return (p.crop||[mid(p.bx,p.w)-f[0]/2,mid(p.by,p.h)-f[1]/2,...f]).map(Math.round);
+  /* felles toppmarg, hentet fra den høyeste siden, så korte sider ikke midtstilles */
+  const tall=Math.max(0,...pages.filter(q=>q.by&&!q.off).map(q=>q.by[1]-q.by[0])),top=Math.max(0,(f[1]-tall)/2);
+  return (p.crop||[mid(p.bx,p.w)-f[0]/2,p.by?p.by[0]-top:0,...f]).map(Math.round);
 }
 async function render(p,f){
   const [x0,y0,W,H]=win(p,f),c=canvas(W,H),x=ctx(c);x.fillStyle='#fff';x.fillRect(0,0,W,H);
