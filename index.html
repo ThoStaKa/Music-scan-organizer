@@ -2,6 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Noterydder</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2212%22%20fill%3D%22%237a2e2e%22/%3E%3Crect%20x%3D%2215%22%20y%3D%2210%22%20width%3D%2234%22%20height%3D%2244%22%20rx%3D%222%22%20fill%3D%22%23fffdf8%22/%3E%3Cpath%20d%3D%22M19%2020h26M19%2025h26M19%2030h26%22%20stroke%3D%22%23b9b0a0%22%20stroke-width%3D%221.5%22/%3E%3Cellipse%20cx%3D%2227%22%20cy%3D%2244%22%20rx%3D%227%22%20ry%3D%225%22%20transform%3D%22rotate%28-20%2027%2044%29%22%20fill%3D%22%231d1b18%22/%3E%3Cpath%20d%3D%22M33%2043V18q9%203%208%2013%22%20fill%3D%22none%22%20stroke%3D%22%231d1b18%22%20stroke-width%3D%223%22/%3E%3Cpath%20d%3D%22M7%2016V4h12M57%2048v12H45%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%223%22/%3E%3C/svg%3E">
 <meta name="claude:search" content="Verktøy for skannede noter og partiturer. Flett to skanninger, del oppslag, rett opp, rens, beskjær og lagre som PDF.">
 <style>
 :root{color-scheme:light;--bg:#f4f1ea;--fg:#1d1b18;--card:#fffdf8;--line:#cfc8ba;--acc:#7a2e2e;--on:#fff}
@@ -13,7 +14,7 @@ h1{margin:0 0 8px;border-bottom:5px double var(--fg)}
 label{display:block;margin:10px 0}
 input,select,button{font:inherit;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:4px;padding:6px;max-width:100%}
 button{cursor:pointer}.go{background:var(--acc);color:var(--on)}
-#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:14px 0}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(var(--t,160px),100%),1fr));gap:10px;margin:14px 0}
 figure{margin:0;background:var(--card);border:1px solid var(--line);padding:6px}
 figure canvas{width:100%;background:#fff}figure.off canvas{opacity:.25}
 figure button{padding:2px 8px}
@@ -22,6 +23,8 @@ fieldset{border:1px solid var(--line)}#modes{display:grid;grid-template-columns:
 #modes svg{display:block;width:100%;max-width:260px;fill:none;stroke:currentColor}#modes text{fill:currentColor;stroke:none;font-size:11px;text-anchor:middle}
 dialog{background:var(--card);color:var(--fg);max-width:92vw}#cv{touch-action:none;cursor:crosshair;max-width:100%}
 figure input{width:4em}#lang{text-align:right}#lang svg{display:block;width:30px;height:20px}#lang [aria-pressed=true]{border:2px solid var(--acc)}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}.file{display:inline-block;border:1px solid var(--line);background:var(--card);border-radius:4px;padding:6px 12px;cursor:pointer}label:focus-within .file{outline:2px solid var(--acc)}
+#zdlg{width:92vw;box-sizing:border-box}#zbox{overflow:auto;max-height:70vh}figure canvas{cursor:zoom-in}figure.bad{border:3px solid #d33}
 </style></head><body><main>
 <div id="lang"><button type="button" data-l="en" aria-label="English"><svg viewBox="0 0 60 36"><path fill="#012169" d="M0 0h60v36H0z"/><path stroke="#fff" stroke-width="7" d="M0 0l60 36M60 0L0 36"/><path stroke="#c8102e" stroke-width="3" d="M0 0l60 36M60 0L0 36"/><path stroke="#fff" stroke-width="12" d="M30 0v36M0 18h60"/><path stroke="#c8102e" stroke-width="7" d="M30 0v36M0 18h60"/></svg></button> <button type="button" data-l="no" aria-label="Norsk"><svg viewBox="0 0 22 16"><path fill="#ba0c2f" d="M0 0h22v16H0z"/><path stroke="#fff" stroke-width="4" d="M8 0v16M0 8h22"/><path stroke="#00205b" stroke-width="2" d="M8 0v16M0 8h22"/></svg></button></div>
 <h1>Noterydder</h1>
@@ -33,7 +36,7 @@ figure input{width:4em}#lang{text-align:right}#lang svg{display:block;width:30px
 <p><button type="button" id="add">+ Legg til porsjon (runde 3 og 4 …)</button></p>
 <label><input type="checkbox" id="sep"> Hver porsjon er et eget hefte (settes etter hverandre)</label>
 <fieldset><legend>Hvordan er det skannet? Bildene viser skanningene i rekkefølge for et lite eksempel.</legend><div id="modes"></div></fieldset>
-<label>Roter skanningene <select id="rot"><option value="0">Nei</option><option value="1">90° med klokka</option><option value="3">90° mot klokka</option></select></label>
+<label>Roter skanningene <select id="rot"><option value="auto">Automatisk</option><option value="0">Nei</option><option value="1">90° med klokka</option><option value="3">90° mot klokka</option></select></label>
 <label><input type="checkbox" id="rev" checked> Runde 2 ligger i omvendt rekkefølge</label>
 <label><input type="checkbox" id="in"> Hefte: innsiden ble skannet før utsiden</label>
 <label><input type="checkbox" id="skew" checked> Rett opp skjeve sider</label>
@@ -43,7 +46,10 @@ figure input{width:4em}#lang{text-align:right}#lang svg{display:block;width:30px
 <label>Ignorer skannekant, mm <input type="number" id="edge" value="6" min="0" max="50" style="width:5em"></label>
 <button class="go" id="run">Rydd sidene</button>
 <p id="msg" role="status"></p>
+<label>Størrelse på miniatyrbilder <input type="range" id="size" min="100" max="420" value="160"></label>
+<button type="button" id="ai" style="display:none" disabled>Les sidetall og finn opp-ned-sider med AI</button>
 <div id="grid"></div>
+<dialog id="zdlg"><label>Forstørrelse <input type="range" id="z" min="100" max="400" value="100"></label> <button type="button" id="zclose">Lukk</button><div id="zbox"></div></dialog>
 <button id="sort" hidden>Sorter etter sidetall</button>
 <dialog id="dlg"><p>Dra en ramme rundt siden.</p><canvas id="cv"></canvas><p><button id="one" class="go">Bruk på denne</button> <button id="all">Bruk på alle</button> <button id="auto">Automatisk</button> <button id="close">Lukk</button></p></dialog>
 <div id="out" hidden><label>Filnavn <input id="name" value="partitur"></label>
@@ -54,9 +60,9 @@ figure input{width:4em}#lang{text-align:right}#lang svg{display:block;width:30px
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script>
 const $=id=>document.getElementById(id), DPI=200, mm=v=>Math.round(v/25.4*DPI);
-let pages=[],lang='en';
+let pages=[],lang='no';
 const T=(no,en)=>lang==='no'?no:en;
-try{lang=localStorage.getItem('lang')||'en'}catch{}
+try{lang=localStorage.getItem('lang2')||'no'}catch{}
 const canvas=(w,h)=>Object.assign(document.createElement('canvas'),{width:Math.max(1,Math.round(w)),height:Math.max(1,Math.round(h))});
 const ctx=c=>c.getContext('2d',{willReadFrequently:true});
 
@@ -66,10 +72,10 @@ async function sources(files){
   for(const f of [...files].sort((x,y)=>x.name.localeCompare(y.name,'no',{numeric:true}))){
     if(/\.pdf$/i.test(f.name)){
       const doc=await pdfjsLib.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;
-      for(let n=1;n<=doc.numPages;n++)out.push(async()=>{
-        const p=await doc.getPage(n),v=p.getViewport({scale:DPI/72}),c=canvas(v.width,v.height);
+      for(let n=1;n<=doc.numPages;n++)out.push(async(dpi=DPI)=>{
+        const p=await doc.getPage(n),v=p.getViewport({scale:dpi/72}),c=canvas(v.width,v.height);
         await p.render({canvasContext:ctx(c),viewport:v}).promise;return c;});
-    }else out.push(async()=>{const i=await createImageBitmap(f),c=canvas(i.width,i.height);ctx(c).drawImage(i,0,0);return c;});
+    }else out.push(async(dpi=DPI)=>{const i=await createImageBitmap(f),k=dpi/DPI,c=canvas(i.width*k,i.height*k);ctx(c).drawImage(i,0,0,c.width,c.height);return c;});
   }
   return out;
 }
@@ -133,8 +139,16 @@ function turn90(c,q){
   const r=canvas(c.height,c.width),x=ctx(r);
   x.translate(r.width/2,r.height/2);x.rotate(q*Math.PI/2);x.drawImage(c,-c.width/2,-c.height/2);return r;
 }
+function upright(c){
+  const v=$('rot').value;if(v!=='auto')return turn90(c,+v);
+  const s=canvas(400,400*c.height/c.width),x=ctx(s);x.drawImage(c,0,0,s.width,s.height);
+  const d=x.getImageData(0,0,s.width,s.height).data,r=new Float64Array(s.height),k=new Float64Array(s.width);
+  for(let y=8;y<s.height-8;y++)for(let i=8;i<392;i++)if(d[(y*400+i)*4]<150){r[y]++;k[i]++}
+  const sharp=a=>a.reduce((t,v,i)=>i?t+(v-a[i-1])**2:0,0);
+  return turn90(c,sharp(k)>1.5*sharp(r)?1:0);
+}
 function clean(src,half){
-  src=turn90(src,+$('rot').value);
+  src=upright(src);
   const spread=half!==undefined,w=spread?src.width/2:src.width;
   let c=canvas(w,src.height),x=ctx(c);
   x.drawImage(src,spread?half*w:0,0,w,src.height,0,0,c.width,c.height);
@@ -161,21 +175,51 @@ function show(){
   const g=$('grid');g.textContent='';
   pages.forEach((p,i)=>{
     const f=document.createElement('figure');f.className=p.off?'off':'';f.append(p.thumb);
-    const num=Object.assign(document.createElement('input'),{type:'number',value:p.num??i+1,ariaLabel:T('Sidetall','Page number')});
+    const num=Object.assign(document.createElement('input'),{type:'number',value:p.num??p.found??i+1,ariaLabel:T('Sidetall','Page number')});
     num.oninput=()=>p.num=+num.value;f.append(T('Side ','Page '),num,document.createElement('br'));
     const btn=(t,l,fn)=>{const b=document.createElement('button');b.textContent=t;b.title=b.ariaLabel=l;b.onclick=fn;f.append(b,' ')};
+    p.thumb.onclick=()=>zoom(p);btn('🔍',T('Forstørr','Zoom'),()=>zoom(p));
     btn('✂',T('Beskjær manuelt','Crop manually'),()=>edit(p));
     btn('⟳',T('Snu 180°','Rotate 180°'),()=>{p.turn=!p.turn;p.thumb.style.transform=p.turn?'rotate(180deg)':''});
     btn(p.off?'＋':'✕',p.off?T('Ta med','Include'):T('Utelat','Exclude'),()=>{p.off=!p.off;show()});
+    if(p.found!=null){const off=offset(),bad=p.found-i!==off;f.classList.toggle('bad',bad);f.append(document.createElement('br'),T('Lest sidetall: ','Detected page: ')+p.found+(bad?' ⚠':' ✓'))}
     g.append(f);
   });
   $('out').hidden=$('sort').hidden=!pages.length;
 }
-$('sort').onclick=()=>{pages.forEach((p,i)=>p.num??=i+1);pages.sort((a,b)=>a.num-b.num);show()};
+$('sort').onclick=()=>{const o=offset();pages.forEach((p,i)=>p.num??=p.found??i+o);pages.sort((a,b)=>a.num-b.num);show()};
 
 let cur,rect,start,scale;
 const paint=img=>{const c=$('cv'),x=ctx(c);x.drawImage(img,0,0,c.width,c.height);if(rect){x.strokeStyle='#d00';x.lineWidth=2;x.strokeRect(...rect)}};
+async function zoom(p){
+  let c=p.thumb;
+  if(p.blob){const i=await createImageBitmap(p.blob);c=canvas(i.width,i.height);ctx(c).drawImage(i,0,0)}else{c=canvas(c.width,c.height);ctx(c).drawImage(p.thumb,0,0)}
+  c.style.width='100%';c.style.transform=p.turn?'rotate(180deg)':'';$('zbox').replaceChildren(c);$('z').value=100;$('zdlg').showModal();
+}
+$('z').oninput=()=>$('zbox').firstChild.style.width=$('z').value+'%';
+$('zclose').onclick=()=>$('zdlg').close();
+$('size').oninput=()=>$('grid').style.setProperty('--t',$('size').value+'px');
+const offset=()=>{const n={};pages.forEach((p,i)=>{if(p.found!=null)n[p.found-i]=(n[p.found-i]||0)+1});return +(Object.entries(n).sort((a,b)=>b[1]-a[1])[0]?.[0]??1)};
+const sample=window.claude?window.claude.use('sample'):Promise.resolve(null);
+sample.then(async f=>{if(f&&(await f.limits()).images)$('ai').dataset.ok=1,$('ai').style.display=''});
+$('ai').onclick=async()=>{
+  const msg=$('msg'),f=await sample,list=pages.filter(p=>p.blob);$('ai').disabled=true;
+  try{
+    for(let at=0;at<list.length;at+=8){
+      msg.textContent=T(`Leser sidetall ${at+1}–${Math.min(at+8,list.length)} …`,`Reading pages ${at+1}–${Math.min(at+8,list.length)} …`);
+      const part=list.slice(at,at+8),images=[];
+      for(const p of part){const i=await createImageBitmap(p.blob),k=1100/Math.max(i.width,i.height),c=canvas(i.width*k,i.height*k),x=ctx(c);
+        if(p.turn){x.translate(c.width,c.height);x.rotate(Math.PI)}x.drawImage(i,0,0,c.width,c.height);images.push(await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85)))}
+      const res=await f.json(`These are ${part.length} scanned sheet music pages, in order. For each, give the printed page number (not bar or rehearsal numbers; null if none is visible) and whether the page is upside down. Reply with only a JSON array of ${part.length} objects: [{"page":3,"upsideDown":false}]`,{images});
+      part.forEach((p,k)=>{const r=res[k];if(!r)return;p.found=Number.isInteger(r.page)?r.page:null;if(r.upsideDown===true){p.turn=!p.turn;p.thumb.style.transform=p.turn?'rotate(180deg)':''}});
+      show();
+    }
+    msg.textContent=T('Ferdig. ⚠ betyr at sidetallet ikke passer med rekkefølgen.','Done. ⚠ means the page number does not match the order.');
+  }catch(e){msg.textContent=T('Sidetall kunne ikke leses: ','Could not read page numbers: ')+(e.message||e.code)}
+  $('ai').disabled=false;
+};
 async function edit(p){
+  if(!p.blob){$('msg').textContent=T('Vent til siden er renset.','Wait until the page is cleaned.');return}
   cur=p;const img=await createImageBitmap(p.blob),c=$('cv');
   scale=Math.min(innerWidth*.82/img.width,innerHeight*.65/img.height);
   c.width=img.width*scale;c.height=img.height*scale;
@@ -195,7 +239,7 @@ $('add').onclick=()=>{
   const n=$('more').children.length*2+3,d=document.createElement('div');
   d.innerHTML=[n,n+1].map(k=>`<label>${T('Runde','Pass')} ${k}<br><input type="file" multiple accept=".pdf,image/*"></label>`).join('')+'<button type="button">'+T('Fjern porsjonen','Remove batch')+'</button>';
   d.querySelector('button').onclick=()=>{d.remove();[...$('more').children].forEach((e,i)=>e.querySelectorAll('label').forEach((l,j)=>l.firstChild.textContent=`${T('Runde','Pass')} ${2*i+3+j}`))};
-  $('more').append(d);
+  d.querySelectorAll('input').forEach(fileUI);$('more').append(d);
 };
 $('run').onclick=async()=>{
   const msg=$('msg');$('run').disabled=true;
@@ -216,18 +260,24 @@ $('run').onclick=async()=>{
     if(!groups.length)throw Error(T('Velg filer først.','Choose files first.'));
     const join=gs=>two?[...gs.flatMap(g=>g[0]),...gs.flatMap(g=>g[1])]:gs.flat(2);
     const list=($('sep').checked?groups.map(g=>[g]):[groups]).flatMap(gs=>order(join(gs),mode,false,inner));
-    pages=[];
-    for(let i=0;i<list.length;i++){
-      msg.textContent=T(`Behandler side ${i+1} av ${list.length} …`,`Processing page ${i+1} of ${list.length} …`);
-      const o=list[i],r=clean(await o.s(),o.half);
-      const t=canvas(240,240*r.c.height/r.c.width);ctx(t).drawImage(r.c,0,0,t.width,t.height);
+    pages=[];$('save').disabled=$('ai').disabled=true;
+    const draw=(t,c,half)=>{const w=half===undefined?c.width:c.width/2;t.width=300;t.height=300*c.height/w;ctx(t).drawImage(c,(half||0)*w,0,w,c.height,0,0,t.width,t.height)};
+    for(const o of list){
+      const t=canvas(1,1);draw(t,upright(await o.s(50)),o.half);
+      pages.push({o,thumb:t});show();await new Promise(ok=>setTimeout(ok));
+    }
+    const todo=[...pages];
+    for(const [i,p] of todo.entries()){
+      msg.textContent=T(`Renser side ${i+1} av ${todo.length} …`,`Cleaning page ${i+1} of ${todo.length} …`);
+      const r=clean(await p.o.s(),p.o.half);
       const blob=await new Promise(ok=>r.c.toBlob(ok,'image/jpeg',.9));
-      pages.push({blob,w:r.c.width,h:r.c.height,bx:r.bx,by:r.by,thumb:t,off:!r.bx||!r.by});
-      await new Promise(ok=>setTimeout(ok));
+      Object.assign(p,{blob,w:r.c.width,h:r.c.height,bx:r.bx,by:r.by});draw(p.thumb,r.c);
+      if(p.off===undefined&&(!r.bx||!r.by)){p.off=true;show()}
     }
     $('name').value=(document.querySelector('input[type=file]').files[0]?.name||'partitur').replace(/\.[^.]+$/,'');
-    msg.textContent=T('Sjekk sidetall og beskjæring. Tomme sider er utelatt.','Check page numbers and cropping. Blank pages are excluded.');show();
-  }catch(e){msg.textContent=e.message}
+    $('save').disabled=$('ai').disabled=false;
+    msg.textContent=T('Sjekk sidetall og beskjæring. Tomme sider er utelatt.','Check page numbers and cropping. Blank pages are excluded.');
+  }catch(e){msg.textContent=T('Feil: ','Error: ')+e.message}
   $('run').disabled=false;
 };
 const SIZES={a4:[210,297],a3:[297,420]};
@@ -268,17 +318,23 @@ $('save').onclick=async()=>{
     msg.textContent=T('Ferdig.','Done.');
   }catch(e){msg.textContent=T('Ikke lagret: ','Not saved: ')+e.message}
 };
-const DICT={"Noterydder": "Music Scan Organizer", "Et verktøy for å ordne, sette sammen og beskjære skannede noter": "A tool to organize, join and crop sheet music scans", "Ett partitur om gangen. Filene behandles i nettleseren.": "One score at a time. Files are processed in your browser.", "Skanning 1 (PDF eller bilder)": "Scan 1 (PDF or images)", "Skanning 2 (tom hvis alt ligger i skanning 1: første halvdel er runde 1)": "Scan 2 (leave empty if scan 1 holds everything: first half is pass 1)", "+ Legg til porsjon (runde 3 og 4 …)": "+ Add batch (passes 3 and 4 …)", "Hver porsjon er et eget hefte (settes etter hverandre)": "Each batch is its own booklet (placed one after another)", "Hvordan er det skannet? Bildene viser skanningene i rekkefølge for et lite eksempel.": "How was it scanned? The pictures show the scans in order for a small example.", "Roter skanningene": "Rotate scans", "Nei": "No", "90° med klokka": "90° clockwise", "90° mot klokka": "90° counter-clockwise", "Runde 2 ligger i omvendt rekkefølge": "Pass 2 is in reverse order", "Hefte: innsiden ble skannet før utsiden": "Booklet: inside was scanned before outside", "Rett opp skjeve sider": "Straighten skewed pages", "Hvit bakgrunn": "White background", "Originalformat": "Original size", "Automatisk": "Automatic", "Amerikansk konsert 9×12″": "US concert 9×12″", "Tett rundt notene (8 mm marg)": "Tight around the music (8 mm margin)", "Ferdig format": "Output size", "Nærmeste av A4 og A3": "Nearest of A4 and A3", "Behold originalformat": "Keep original size", "Ignorer skannekant, mm": "Ignore scan edge, mm", "Rydd sidene": "Tidy pages", "Sorter etter sidetall": "Sort by page number", "Dra en ramme rundt siden.": "Drag a frame around the page.", "Bruk på denne": "Apply to this page", "Bruk på alle": "Apply to all", "Lukk": "Close", "Filnavn": "File name", "Lagre PDF": "Save PDF"};
+const DICT={"Størrelse på miniatyrbilder":"Thumbnail size","Forstørrelse":"Zoom","Les sidetall og finn opp-ned-sider med AI":"Read page numbers and find upside-down pages with AI","Noterydder": "Music Scan Organizer", "Et verktøy for å ordne, sette sammen og beskjære skannede noter": "A tool to organize, join and crop sheet music scans", "Ett partitur om gangen. Filene behandles i nettleseren.": "One score at a time. Files are processed in your browser.", "Skanning 1 (PDF eller bilder)": "Scan 1 (PDF or images)", "Skanning 2 (tom hvis alt ligger i skanning 1: første halvdel er runde 1)": "Scan 2 (leave empty if scan 1 holds everything: first half is pass 1)", "+ Legg til porsjon (runde 3 og 4 …)": "+ Add batch (passes 3 and 4 …)", "Hver porsjon er et eget hefte (settes etter hverandre)": "Each batch is its own booklet (placed one after another)", "Hvordan er det skannet? Bildene viser skanningene i rekkefølge for et lite eksempel.": "How was it scanned? The pictures show the scans in order for a small example.", "Roter skanningene": "Rotate scans", "Nei": "No", "90° med klokka": "90° clockwise", "90° mot klokka": "90° counter-clockwise", "Runde 2 ligger i omvendt rekkefølge": "Pass 2 is in reverse order", "Hefte: innsiden ble skannet før utsiden": "Booklet: inside was scanned before outside", "Rett opp skjeve sider": "Straighten skewed pages", "Hvit bakgrunn": "White background", "Originalformat": "Original size", "Automatisk": "Automatic", "Amerikansk konsert 9×12″": "US concert 9×12″", "Tett rundt notene (8 mm marg)": "Tight around the music (8 mm margin)", "Ferdig format": "Output size", "Nærmeste av A4 og A3": "Nearest of A4 and A3", "Behold originalformat": "Keep original size", "Ignorer skannekant, mm": "Ignore scan edge, mm", "Rydd sidene": "Tidy pages", "Sorter etter sidetall": "Sort by page number", "Dra en ramme rundt siden.": "Drag a frame around the page.", "Bruk på denne": "Apply to this page", "Bruk på alle": "Apply to all", "Lukk": "Close", "Filnavn": "File name", "Lagre PDF": "Save PDF"};
+function fileUI(i){
+  const x=document.createElement('span');x.className='file';
+  i.upd=()=>x.textContent=i.files.length?i.files.length+' '+T('fil(er) valgt','file(s) selected'):T('Velg filer …','Choose files …');
+  i.before(x);i.addEventListener('change',i.upd);i.upd();
+}
 const nodes=[],walk=document.createTreeWalker(document.querySelector('main'),NodeFilter.SHOW_TEXT);
 for(let n;n=walk.nextNode();){const k=n.textContent.trim();if(DICT[k])nodes.push([n,n.textContent,k])}
 function setLang(l){
-  lang=l;document.documentElement.lang=l;try{localStorage.setItem('lang',l)}catch{}
+  lang=l;document.documentElement.lang=l;try{localStorage.setItem('lang2',l)}catch{}
   for(const [n,no,k] of nodes)n.textContent=l==='no'?no:no.replace(k,DICT[k]);
   document.title=T('Noterydder','Music Scan Organizer');
   document.querySelectorAll('#lang button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.l===l));
   [...$('more').children].forEach((d,i)=>{d.querySelectorAll('label').forEach((x,j)=>x.firstChild.textContent=T('Runde','Pass')+' '+(2*i+3+j));d.querySelector('button').textContent=T('Fjern porsjonen','Remove batch')});
-  $('msg').textContent='';icons();show();
+  $('msg').textContent='';document.querySelectorAll('input[type=file]').forEach(i=>i.upd());icons();show();
 }
+document.querySelectorAll('input[type=file]').forEach(fileUI);
 document.querySelectorAll('#lang button').forEach(b=>b.onclick=()=>setLang(b.dataset.l));
 setLang(lang);
 </script></body></html>
