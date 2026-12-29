@@ -45,6 +45,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}.file{display:
 <label>Ferdig format <select id="target"><option value="near">Nærmeste av A4 og A3</option><option value="a4">A4</option><option value="a3">A3</option><option value="orig">Behold originalformat</option></select></label>
 <label>Ignorer skannekant, mm <input type="number" id="edge" value="6" min="0" max="50" style="width:5em"></label>
 <button class="go" id="run">Rydd sidene</button>
+<button type="button" id="stop" hidden>Stopp</button>
 <p id="msg" role="status"></p>
 <label>Størrelse på miniatyrbilder <input type="range" id="size" min="100" max="420" value="160"></label>
 <button type="button" id="ai" style="display:none" disabled>Les sidetall og finn opp-ned-sider med AI</button>
@@ -204,9 +205,9 @@ const offset=()=>{const n={};pages.forEach((p,i)=>{if(p.found!=null)n[p.found-i]
 const sample=window.claude?.use?window.claude.use('sample'):Promise.resolve(null);
 sample.then(async f=>{if(f&&(await f.limits()).images)$('ai').dataset.ok=1,$('ai').style.display=''});
 $('ai').onclick=async()=>{
-  const msg=$('msg'),f=await sample,list=pages.filter(p=>p.blob);$('ai').disabled=true;
+  const msg=$('msg'),f=await sample,list=pages.filter(p=>p.blob);$('ai').disabled=true;stop=false;$('stop').hidden=false;
   try{
-    for(let at=0;at<list.length;at+=8){
+    for(let at=0;at<list.length&&!stop;at+=8){
       msg.textContent=T(`Leser sidetall ${at+1}–${Math.min(at+8,list.length)} …`,`Reading pages ${at+1}–${Math.min(at+8,list.length)} …`);
       const part=list.slice(at,at+8),images=[];
       for(const p of part){const i=await createImageBitmap(p.blob),k=1100/Math.max(i.width,i.height),c=canvas(i.width*k,i.height*k),x=ctx(c);
@@ -215,9 +216,9 @@ $('ai').onclick=async()=>{
       part.forEach((p,k)=>{const r=res[k];if(!r)return;p.found=Number.isInteger(r.page)?r.page:null;if(r.upsideDown===true){p.turn=!p.turn;p.thumb.style.transform=p.turn?'rotate(180deg)':''}});
       show();
     }
-    msg.textContent=T('Ferdig. ⚠ betyr at sidetallet ikke passer med rekkefølgen.','Done. ⚠ means the page number does not match the order.');
+    msg.textContent=stop?T('Stoppet.','Stopped.'):T('Ferdig. ⚠ betyr at sidetallet ikke passer med rekkefølgen.','Done. ⚠ means the page number does not match the order.');
   }catch(e){msg.textContent=T('Sidetall kunne ikke leses: ','Could not read page numbers: ')+(e.message||e.code)}
-  $('ai').disabled=false;
+  $('ai').disabled=false;$('stop').hidden=true;
 };
 async function edit(p){
   if(!p.blob){$('msg').textContent=T('Vent til siden er renset.','Wait until the page is cleaned.');return}
@@ -242,7 +243,10 @@ $('add').onclick=()=>{
   d.querySelector('button').onclick=()=>{d.remove();[...$('more').children].forEach((e,i)=>e.querySelectorAll('label').forEach((l,j)=>l.firstChild.textContent=`${T('Runde','Pass')} ${2*i+3+j}`))};
   d.querySelectorAll('input').forEach(fileUI);$('more').append(d);
 };
+let stop=false;
+$('stop').onclick=()=>{stop=true;$('msg').textContent=T('Stopper …','Stopping …')};
 $('run').onclick=async()=>{
+  stop=false;$('stop').hidden=false;
   const msg=$('msg');$('run').disabled=true;
   try{
     const mode=document.querySelector('[name=mode]:checked').value,two=twoRuns(mode),inner=$('in').checked;
@@ -264,11 +268,13 @@ $('run').onclick=async()=>{
     pages=[];$('save').disabled=$('ai').disabled=true;
     const draw=(t,c,half)=>{const w=half===undefined?c.width:c.width/2;t.width=300;t.height=300*c.height/w;ctx(t).drawImage(c,(half||0)*w,0,w,c.height,0,0,t.width,t.height)};
     for(const o of list){
+      if(stop)break;
       const t=canvas(1,1);draw(t,upright(await o.s(50)),o.half);
       pages.push({o,thumb:t});show();await new Promise(ok=>setTimeout(ok));
     }
     const todo=[...pages];
     for(const [i,p] of todo.entries()){
+      if(stop)break;
       msg.textContent=T(`Renser side ${i+1} av ${todo.length} …`,`Cleaning page ${i+1} of ${todo.length} …`);
       const r=clean(await p.o.s(),p.o.half);
       const blob=await new Promise(ok=>r.c.toBlob(ok,'image/jpeg',.9));
@@ -276,10 +282,10 @@ $('run').onclick=async()=>{
       if(p.off===undefined&&(!r.bx||!r.by)){p.off=true;show()}
     }
     $('name').value=(document.querySelector('input[type=file]').files[0]?.name||'partitur').replace(/\.[^.]+$/,'');
-    $('save').disabled=$('ai').disabled=false;
-    msg.textContent=T('Sjekk sidetall og beskjæring. Tomme sider er utelatt.','Check page numbers and cropping. Blank pages are excluded.');
+    $('save').disabled=stop;$('ai').disabled=false;
+    msg.textContent=stop?T('Stoppet. Trykk «Rydd sidene» for å starte på nytt.','Stopped. Press “Tidy pages” to start again.'):T('Sjekk sidetall og beskjæring. Tomme sider er utelatt.','Check page numbers and cropping. Blank pages are excluded.');
   }catch(e){msg.textContent=T('Feil: ','Error: ')+e.message}
-  $('run').disabled=false;
+  $('run').disabled=false;$('stop').hidden=true;
 };
 const SIZES={a4:[210,297],a3:[297,420]};
 async function build(){
@@ -319,7 +325,7 @@ $('save').onclick=async()=>{
     msg.textContent=T('Ferdig.','Done.');
   }catch(e){msg.textContent=T('Ikke lagret: ','Not saved: ')+e.message}
 };
-const DICT={"Størrelse på miniatyrbilder":"Thumbnail size","Forstørrelse":"Zoom","Les sidetall og finn opp-ned-sider med AI":"Read page numbers and find upside-down pages with AI","Noterydder": "Music Scan Organizer", "Et verktøy for å ordne, sette sammen og beskjære skannede noter": "A tool to organize, join and crop sheet music scans", "Ett partitur om gangen. Filene behandles i nettleseren.": "One score at a time. Files are processed in your browser.", "Skanning 1 (PDF eller bilder)": "Scan 1 (PDF or images)", "Skanning 2 (tom hvis alt ligger i skanning 1: første halvdel er runde 1)": "Scan 2 (leave empty if scan 1 holds everything: first half is pass 1)", "+ Legg til porsjon (runde 3 og 4 …)": "+ Add batch (passes 3 and 4 …)", "Hver porsjon er et eget hefte (settes etter hverandre)": "Each batch is its own booklet (placed one after another)", "Hvordan er det skannet? Bildene viser skanningene i rekkefølge for et lite eksempel.": "How was it scanned? The pictures show the scans in order for a small example.", "Roter skanningene": "Rotate scans", "Nei": "No", "90° med klokka": "90° clockwise", "90° mot klokka": "90° counter-clockwise", "Runde 2 ligger i omvendt rekkefølge": "Pass 2 is in reverse order", "Hefte: innsiden ble skannet før utsiden": "Booklet: inside was scanned before outside", "Rett opp skjeve sider": "Straighten skewed pages", "Hvit bakgrunn": "White background", "Originalformat": "Original size", "Automatisk": "Automatic", "Amerikansk konsert 9×12″": "US concert 9×12″", "Tett rundt notene (8 mm marg)": "Tight around the music (8 mm margin)", "Ferdig format": "Output size", "Nærmeste av A4 og A3": "Nearest of A4 and A3", "Behold originalformat": "Keep original size", "Ignorer skannekant, mm": "Ignore scan edge, mm", "Rydd sidene": "Tidy pages", "Sorter etter sidetall": "Sort by page number", "Dra en ramme rundt siden.": "Drag a frame around the page.", "Bruk på denne": "Apply to this page", "Bruk på alle": "Apply to all", "Lukk": "Close", "Filnavn": "File name", "Lagre PDF": "Save PDF"};
+const DICT={"Stopp":"Stop","Størrelse på miniatyrbilder":"Thumbnail size","Forstørrelse":"Zoom","Les sidetall og finn opp-ned-sider med AI":"Read page numbers and find upside-down pages with AI","Noterydder": "Music Scan Organizer", "Et verktøy for å ordne, sette sammen og beskjære skannede noter": "A tool to organize, join and crop sheet music scans", "Ett partitur om gangen. Filene behandles i nettleseren.": "One score at a time. Files are processed in your browser.", "Skanning 1 (PDF eller bilder)": "Scan 1 (PDF or images)", "Skanning 2 (tom hvis alt ligger i skanning 1: første halvdel er runde 1)": "Scan 2 (leave empty if scan 1 holds everything: first half is pass 1)", "+ Legg til porsjon (runde 3 og 4 …)": "+ Add batch (passes 3 and 4 …)", "Hver porsjon er et eget hefte (settes etter hverandre)": "Each batch is its own booklet (placed one after another)", "Hvordan er det skannet? Bildene viser skanningene i rekkefølge for et lite eksempel.": "How was it scanned? The pictures show the scans in order for a small example.", "Roter skanningene": "Rotate scans", "Nei": "No", "90° med klokka": "90° clockwise", "90° mot klokka": "90° counter-clockwise", "Runde 2 ligger i omvendt rekkefølge": "Pass 2 is in reverse order", "Hefte: innsiden ble skannet før utsiden": "Booklet: inside was scanned before outside", "Rett opp skjeve sider": "Straighten skewed pages", "Hvit bakgrunn": "White background", "Originalformat": "Original size", "Automatisk": "Automatic", "Amerikansk konsert 9×12″": "US concert 9×12″", "Tett rundt notene (8 mm marg)": "Tight around the music (8 mm margin)", "Ferdig format": "Output size", "Nærmeste av A4 og A3": "Nearest of A4 and A3", "Behold originalformat": "Keep original size", "Ignorer skannekant, mm": "Ignore scan edge, mm", "Rydd sidene": "Tidy pages", "Sorter etter sidetall": "Sort by page number", "Dra en ramme rundt siden.": "Drag a frame around the page.", "Bruk på denne": "Apply to this page", "Bruk på alle": "Apply to all", "Lukk": "Close", "Filnavn": "File name", "Lagre PDF": "Save PDF"};
 function fileUI(i){
   const x=document.createElement('span');x.className='file';
   i.upd=()=>x.textContent=i.files.length?i.files.length+' '+T('fil(er) valgt','file(s) selected'):T('Velg filer …','Choose files …');
