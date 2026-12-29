@@ -55,7 +55,7 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}.file{display:
 <dialog id="dlg"><p>Dra en ramme rundt siden.</p><canvas id="cv"></canvas><p><button id="one" class="go">Bruk på denne</button> <button id="all">Bruk på alle</button> <button id="auto">Automatisk</button> <button id="close">Lukk</button></p></dialog>
 <div id="out" hidden><label>Filnavn <input id="name" value="partitur"></label>
 <button class="go" id="save">Lagre PDF</button></div>
-</main>
+<p><small>v 29.12-2</small></p></main>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
@@ -161,17 +161,33 @@ function clean(src,half){
     c=r;x=y;x.setTransform(1,0,0,1,0,0);
   }
   const W=c.width,H=c.height,img=x.getImageData(0,0,W,H),d=img.data,wp=+$('white').value,e=mm(+$('edge').value);
-  const rows=new Uint32Array(H),cols=new Uint32Array(W);
-  for(let y=0,i=0;y<H;y++)for(let q=0;q<W;q++,i+=4){
+  for(let i=0;i<d.length;i+=4){
     let g=.3*d[i]+.59*d[i+1]+.11*d[i+2];
-    g=g>=wp?255:Math.max(0,(g-60)*255/(wp-60));
-    d[i]=d[i+1]=d[i+2]=g;
-    if(g<140&&q>e&&q<W-e&&y>e&&y<H-e){rows[y]++;cols[q]++}
+    d[i]=d[i+1]=d[i+2]=g>=wp?255:Math.max(0,(g-60)*255/(wp-60));
   }
   x.putImageData(img,0,0);
-  /* rader/kolonner med nesten heldekkende svart er skannerskygge */
-  const span=(a,len)=>{const ok=v=>v>2&&v<len*.8;let s=a.findIndex(ok),t=a.length-1;while(t>0&&!ok(a[t]))t--;return s<0?null:[s,t]};
-  return {c,bx:span(cols,H),by:span(rows,W)};
+  return {c,...content(d,W,H,e)};
+}
+/* finn notene: 2 mm ruter, sammenhengende flekker; dropper støv, skygger og arkkanter */
+function content(d,W,H,e){
+  const S=16,w=Math.ceil(W/S),h=Math.ceil(H/S),n=new Uint16Array(w*h);
+  for(let y=e;y<H-e;y++)for(let x=e;x<W-e;x++)if(d[(y*W+x)*4]<140)n[(y/S|0)*w+(x/S|0)]++;
+  const raw=n.map(v=>v>=6&&v<S*S*.85?1:0),on=raw.slice();let x0=W,y0=H,x1=0,y1=0;
+  const run=(x,y,dx,dy)=>{let c=1;for(const k of [1,-1])for(let X=x+k*dx,Y=y+k*dy;X>=0&&X<w&&Y>=0&&Y<h&&raw[Y*w+X];X+=k*dx,Y+=k*dy)c++;return c};
+  /* fjern lange, tynne streker (arkkant, skygge) */
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(raw[y*w+x]){const r=run(x,y,1,0),k=run(x,y,0,1);if((r<=2&&k>h*.3)||(k<=2&&r>w*.3))on[y*w+x]=0}
+  for(let s=0;s<on.length;s++){
+    if(!on[s])continue;
+    const q=[s];on[s]=0;let a=w,b=h,c=0,f=0;
+    while(q.length){
+      const i=q.pop(),x=i%w,y=i/w|0;a=Math.min(a,x);c=Math.max(c,x);b=Math.min(b,y);f=Math.max(f,y);
+      for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++){const X=x+dx,Y=y+dy,j=Y*w+X;if(X>=0&&X<w&&Y>=0&&Y<h&&on[j]){on[j]=0;q.push(j)}}
+    }
+    const bw=c-a+1,bh=f-b+1;
+    if((bw<=2&&bh<=2)||(bw<=3&&bh>h*.3)||(bh<=2&&bw>w*.6))continue;
+    x0=Math.min(x0,a*S);y0=Math.min(y0,b*S);x1=Math.max(x1,Math.min(W,(c+1)*S));y1=Math.max(y1,Math.min(H,(f+1)*S));
+  }
+  return x1?{bx:[x0,x1],by:[y0,y1]}:{bx:null,by:null};
 }
 function show(){
   const g=$('grid');g.textContent='';
@@ -182,7 +198,7 @@ function show(){
     const btn=(t,l,fn)=>{const b=document.createElement('button');b.textContent=t;b.title=b.ariaLabel=l;b.onclick=fn;f.append(b,' ')};
     p.thumb.onclick=()=>zoom(p);btn('🔍',T('Forstørr','Zoom'),()=>zoom(p));
     btn('✂',T('Beskjær manuelt','Crop manually'),()=>edit(p));
-    btn('⟳',T('Snu 180°','Rotate 180°'),()=>{p.turn=!p.turn;p.thumb.style.transform=p.turn?'rotate(180deg)':''});
+    btn('⟳',T('Snu 180°','Rotate 180°'),()=>{p.turn=!p.turn;if(p.blob)redraw();else p.thumb.style.transform=p.turn?'rotate(180deg)':''});
     btn(p.off?'＋':'✕',p.off?T('Ta med','Include'):T('Utelat','Exclude'),()=>{p.off=!p.off;show()});
     if(p.found!=null){const off=offset(),bad=p.found-i!==off;f.classList.toggle('bad',bad);f.append(document.createElement('br'),T('Lest sidetall: ','Detected page: ')+p.found+(bad?' ⚠':' ✓'))}
     g.append(f);
@@ -195,8 +211,8 @@ let cur,rect,start,scale;
 const paint=img=>{const c=$('cv'),x=ctx(c);x.drawImage(img,0,0,c.width,c.height);if(rect){x.strokeStyle='#d00';x.lineWidth=2;x.strokeRect(...rect)}};
 async function zoom(p){
   let c=p.thumb;
-  if(p.blob){const i=await createImageBitmap(p.blob);c=canvas(i.width,i.height);ctx(c).drawImage(i,0,0)}else{c=canvas(c.width,c.height);ctx(c).drawImage(p.thumb,0,0)}
-  c.style.width='100%';c.style.transform=p.turn?'rotate(180deg)':'';$('zbox').replaceChildren(c);$('z').value=100;$('zdlg').showModal();
+  if(p.blob)c=await render(p,frame());else{c=canvas(c.width,c.height);ctx(c).drawImage(p.thumb,0,0)}
+  c.style.width='100%';c.style.transform=!p.blob&&p.turn?'rotate(180deg)':'';$('zbox').replaceChildren(c);$('z').value=100;$('zdlg').showModal();
 }
 $('z').oninput=()=>$('zbox').firstChild.style.width=$('z').value+'%';
 $('zclose').onclick=()=>$('zdlg').close();
@@ -213,7 +229,8 @@ $('ai').onclick=async()=>{
       for(const p of part){const i=await createImageBitmap(p.blob),k=1100/Math.max(i.width,i.height),c=canvas(i.width*k,i.height*k),x=ctx(c);
         if(p.turn){x.translate(c.width,c.height);x.rotate(Math.PI)}x.drawImage(i,0,0,c.width,c.height);images.push(await new Promise(ok=>c.toBlob(ok,'image/jpeg',.85)))}
       const res=await f.json(`These are ${part.length} scanned sheet music pages, in order. For each, give the printed page number (not bar or rehearsal numbers; null if none is visible) and whether the page is upside down. Reply with only a JSON array of ${part.length} objects: [{"page":3,"upsideDown":false}]`,{images});
-      part.forEach((p,k)=>{const r=res[k];if(!r)return;p.found=Number.isInteger(r.page)?r.page:null;if(r.upsideDown===true){p.turn=!p.turn;p.thumb.style.transform=p.turn?'rotate(180deg)':''}});
+      part.forEach((p,k)=>{const r=res[k];if(!r)return;p.found=Number.isInteger(r.page)?r.page:null;if(r.upsideDown===true)p.turn=!p.turn});
+      await redraw();
       show();
     }
     msg.textContent=stop?T('Stoppet.','Stopped.'):T('Ferdig. ⚠ betyr at sidetallet ikke passer med rekkefølgen.','Done. ⚠ means the page number does not match the order.');
@@ -225,16 +242,16 @@ async function edit(p){
   cur=p;const img=await createImageBitmap(p.blob),c=$('cv');
   scale=Math.min(innerWidth*.82/img.width,innerHeight*.65/img.height);
   c.width=img.width*scale;c.height=img.height*scale;
-  rect=p.crop?p.crop.map(v=>v*scale):null;paint(img);$('dlg').showModal();
-  const at=e=>{const r=c.getBoundingClientRect();return [(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+  rect=win(p,frame()).map(v=>v*scale);c.style.transform=p.turn?'rotate(180deg)':'';paint(img);$('dlg').showModal();
+  const at=e=>{const r=c.getBoundingClientRect();const x=(e.clientX-r.left)*c.width/r.width,y=(e.clientY-r.top)*c.height/r.height;return cur.turn?[c.width-x,c.height-y]:[x,y]};
   c.onpointerdown=e=>{start=at(e);c.setPointerCapture(e.pointerId)};
   c.onpointermove=e=>{if(!start)return;const q=at(e);rect=[Math.min(q[0],start[0]),Math.min(q[1],start[1]),Math.abs(q[0]-start[0]),Math.abs(q[1]-start[1])];paint(img)};
   c.onpointerup=c.onpointercancel=()=>start=null;
 }
 const box=()=>rect&&rect[2]>20&&rect[3]>20?rect.map(v=>v/scale):null;
-$('one').onclick=()=>{cur.crop=box();$('dlg').close()};
-$('all').onclick=()=>{const b=box();pages.forEach(p=>p.crop=b);$('dlg').close()};
-$('auto').onclick=()=>{cur.crop=null;$('dlg').close()};
+$('one').onclick=()=>{cur.crop=box();$('dlg').close();redraw()};
+$('all').onclick=()=>{const b=box();pages.forEach(p=>p.crop=b);$('dlg').close();redraw()};
+$('auto').onclick=()=>{cur.crop=null;$('dlg').close();redraw()};
 $('close').onclick=()=>$('dlg').close();
 
 $('add').onclick=()=>{
@@ -282,26 +299,41 @@ $('run').onclick=async()=>{
       if(p.off===undefined&&(!r.bx||!r.by)){p.off=true;show()}
     }
     $('name').value=(document.querySelector('input[type=file]').files[0]?.name||'partitur').replace(/\.[^.]+$/,'');
+    await redraw();
     $('save').disabled=stop;$('ai').disabled=false;
     msg.textContent=stop?T('Stoppet. Trykk «Rydd sidene» for å starte på nytt.','Stopped. Press “Tidy pages” to start again.'):T('Sjekk sidetall og beskjæring. Tomme sider er utelatt.','Check page numbers and cropping. Blank pages are excluded.');
   }catch(e){msg.textContent=T('Feil: ','Error: ')+e.message}
   $('run').disabled=false;$('stop').hidden=true;
 };
 const SIZES={a4:[210,297],a3:[297,420]};
+function frame(){
+  const use=pages.filter(p=>p.blob&&!p.off),v=$('fmt').value,len=b=>b?b[1]-b[0]:0;
+  const cw=Math.max(0,...use.map(p=>len(p.bx))),ch=Math.max(0,...use.map(p=>len(p.by)));
+  if(v==='tight')return [cw+2*mm(8),ch+2*mm(8)];
+  if(v!=='auto')return v.split(',').map(mm);
+  return ([[210,297],[228.6,304.8],[297,420]].find(q=>mm(q[0]-12)>=cw&&mm(q[1]-12)>=ch)||[297,420]).map(mm);
+}
+function win(p,f){
+  const mid=(b,l)=>b?(b[0]+b[1])/2:l/2;
+  return (p.crop||[mid(p.bx,p.w)-f[0]/2,mid(p.by,p.h)-f[1]/2,...f]).map(Math.round);
+}
+async function render(p,f){
+  const [x0,y0,W,H]=win(p,f),c=canvas(W,H),x=ctx(c);x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  if(p.turn){x.translate(W,H);x.rotate(Math.PI)}
+  x.drawImage(await createImageBitmap(p.blob),-x0,-y0);return c;
+}
+async function redraw(){
+  const f=frame();
+  for(const p of pages.filter(p=>p.blob)){
+    const c=await render(p,f),t=p.thumb;t.width=300;t.height=300*c.height/c.width;ctx(t).drawImage(c,0,0,t.width,t.height);t.style.transform='';
+  }
+}
+$('fmt').onchange=redraw;
 async function build(){
-  const use=pages.filter(p=>!p.off),v=$('fmt').value,len=b=>b?b[1]-b[0]:0;
-  const cw=Math.max(...use.map(p=>len(p.bx))),ch=Math.max(...use.map(p=>len(p.by)));
-  let f;
-  if(v==='tight')f=[cw+2*mm(8),ch+2*mm(8)];
-  else if(v==='auto')f=([[210,297],[228.6,304.8],[297,420]].find(q=>mm(q[0])>=cw&&mm(q[1])>=ch)||[297,420]).map(mm);
-  else f=v.split(',').map(mm);
+  const use=pages.filter(p=>!p.off&&p.blob),f=frame();
   const pdf=await PDFLib.PDFDocument.create();
   for(const p of use){
-    const mid=(b,l)=>b?(b[0]+b[1])/2:l/2;
-    const [x0,y0,W,H]=(p.crop||[mid(p.bx,p.w)-f[0]/2,mid(p.by,p.h)-f[1]/2,...f]).map(Math.round);
-    const c=canvas(W,H),x=ctx(c);x.fillStyle='#fff';x.fillRect(0,0,W,H);
-    if(p.turn){x.translate(W,H);x.rotate(Math.PI)}
-    x.drawImage(await createImageBitmap(p.blob),-x0,-y0);
+    const c=await render(p,f),W=c.width,H=c.height;
     const jpg=await (await new Promise(ok=>c.toBlob(ok,'image/jpeg',.9))).arrayBuffer();
     let t=$('target').value;
     if(t==='near')t=W*H>mm(250)*mm(354)?'a3':'a4';
