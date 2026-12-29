@@ -80,12 +80,13 @@ async function sources(files){
   return out;
 }
 /* rekkefølge */
-let MODES;const MODES_NO={leaf:'Løse ark, to runder',torn:'Revet hefte, halvdeler parvis',spread2:'Hefte: alle utsider, så alle innsider',
+let MODES;const MODES_NO={cat:'Bare slå sammen filene etter hverandre',leaf:'Løse ark, to runder',torn:'Revet hefte, halvdeler parvis',spread2:'Hefte: alle utsider, så alle innsider',
 duo:'Hefte: utside og innside annenhver, ytterste ark først',duoin:'Hefte: utside og innside annenhver, innerste ark først',seq:'Oppslag i leserekkefølge'};
-const MODES_EN={leaf:'Loose sheets, two passes',torn:'Torn booklet, halves in pairs',spread2:'Booklet: all outsides, then all insides',
+const MODES_EN={cat:'Just join the files one after another',leaf:'Loose sheets, two passes',torn:'Torn booklet, halves in pairs',spread2:'Booklet: all outsides, then all insides',
 duo:'Booklet: outside and inside alternating, outer sheet first',duoin:'Booklet: outside and inside alternating, inner sheet first',seq:'Spreads in reading order'};
 const twoRuns=m=>m==='leaf'||m==='torn'||m==='spread2';
 function order(F,mode,rev,inner){
+  if(mode==='cat')return F.map(f=>({s:f}));
   if(mode==='seq')return F.flatMap(f=>[{s:f,half:0},{s:f,half:1}]);
   if(F.length%2)throw Error(T('Denne typen krever et partall skanninger.','This type needs an even number of scans.'));
   let A,B;const n=F.length/2,r=[];
